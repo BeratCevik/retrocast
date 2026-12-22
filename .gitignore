@@ -1,0 +1,30 @@
+# Secrets and machine-specific files: never commit
+telefon/anahtar.txt
+telefon/adres.txt
+uygulama/.anahtar
+
+# Personal data created at runtime
+uygulama/profiller.json
+uygulama/kanallar_ek.json
+uygulama/kanal_sirasi.json
+uygulama/ayarlar.json
+uygulama/last_channel.json
+uygulama/veri.json
+uygulama/saglik.json
+uygulama/muzik.json
+uygulama/*.yeni
+uygulama/*.bozuk
+uygulama/static/afis/
+uygulama/onbellek/
+uygulama/kayitlar/
+uygulama/yedekler/
+uygulama/.onceki/
+uygulama/.yeni/
+uygulama/.guncellendi
+uygulama/.pid
+uygulama/.kilit
+yedekler/
+
+# Python
+__pycache__/
+*.pyc

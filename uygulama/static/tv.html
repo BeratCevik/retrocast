@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>TV</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Onest:400,500,600,700|Bricolage+Grotesque:700,800&amp;subset=latin-ext">
+<style>
+/* Bu sayfa TV'nin eski tarayicisinda (Chrome 53) calisir: flex var, grid ve flex-gap yok, ES5. */
+:root { --zemin: #0A0D13; --yuzey: rgba(16,20,28,.9); --yazi: #F4F6FA; --soluk: #A3ADBD; --mavi: #1B7CFF; --canli: #FF4D5A; }
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000;
+  font-family: 'Onest', 'Segoe UI', Arial, sans-serif; color: var(--yazi); }
+html, body, * { cursor: none !important; }
+#video, #frame { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; background: #000; display: none; }
+
+/* ---- Bekleme ekrani: son kanal arkada sessiz oynar ---- */
+#idle { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--zemin); overflow: hidden; }
+#bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+#veil { position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+  background: linear-gradient(to top, rgba(10,13,19,.97) 0%, rgba(10,13,19,.78) 38%, rgba(10,13,19,.12) 78%, rgba(10,13,19,.45) 100%); }
+/* Arkada yayin yokken: gece mavisi, altta ufuk isigi */
+#idle.sade { background: #0B1220; background: radial-gradient(ellipse 900px 420px at 78% 108%, rgba(255,176,104,.34), rgba(255,176,104,0) 70%), radial-gradient(ellipse 1300px 640px at 62% 112%, rgba(61,122,214,.62), rgba(61,122,214,0) 72%), linear-gradient(to bottom, #0A0F1A 0%, #101C33 62%, #18305A 100%); }
+#idle.sade #bg, #idle.sade #veil { display: none; }
+#now { position: absolute; right: 56px; top: 40px; display: flex; align-items: center; }
+#pil { display: none; align-items: center; margin-right: 34px; font-size: 22px; font-weight: 500; }
+#pilk { position: relative; display: block; width: 40px; height: 20px; margin-left: 11px; border: 2px solid rgba(244,246,250,.85); border-radius: 6px; }
+#pilk:after { content: ''; position: absolute; right: -6px; top: 5px; width: 3px; height: 6px; border-radius: 0 2px 2px 0; background: rgba(244,246,250,.85); }
+#pild { display: block; height: 12px; margin: 2px; max-width: 32px; border-radius: 2px; background: var(--yazi); }
+#pil.dolar #pild { background: #4CD07D; }
+#pil.az { color: #FF8A93; }
+#pil.az #pild { background: var(--canli); }
+#pil.az #pilk { border-color: #FF8A93; }
+#pil.az #pilk:after { background: #FF8A93; }
+#ask { position: absolute; left: 50%; top: 50%; width: 640px; margin: -80px 0 0 -350px; padding: 26px 30px; background: var(--yuzey); border-left: 6px solid var(--mavi); border-radius: 14px; display: none; }
+#ask > b { display: block; font-size: 32px; font-weight: 600; }
+#ask span { display: block; margin-top: 8px; font-size: 21px; line-height: 1.45; color: var(--soluk); }
+#ask span b { color: var(--yazi); }
+#pilu { position: absolute; right: 48px; top: 40px; max-width: 520px; padding: 18px 26px; background: var(--yuzey); border-left: 6px solid var(--canli); border-radius: 12px; display: none; }
+#pilu b { display: block; font-size: 27px; font-weight: 600; }
+#pilu span { display: block; margin-top: 4px; font-size: 20px; color: var(--soluk); }
+#clock { font-size: 46px; font-weight: 500; line-height: 1; }
+#date { margin-left: 16px; font-size: 18px; line-height: 1.35; color: var(--yazi); opacity: .85; }
+#hero { position: absolute; left: 56px; right: 56px; bottom: 196px; }
+#bgname { font-size: 60px; font-weight: 700; line-height: 1.1; letter-spacing: -1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#bgnote { margin-top: 10px; font-size: 21px; color: var(--soluk); }
+#hint b { color: var(--yazi); font-weight: 600; }
+#dock { position: absolute; left: 56px; right: 40px; bottom: 48px; white-space: nowrap; overflow: hidden; }
+#dock .d { display: inline-block; position: relative; width: 136px; height: 78px; margin-right: 12px; border-radius: 10px; background: rgba(38,45,59,.92); vertical-align: top; text-align: center; }
+#dock .d.z { background: #F3F6FB; }
+#dock .d img { position: absolute; left: 30px; top: 15px; width: 76px; height: 48px; object-fit: contain; }
+#dock .d .tx { position: absolute; left: 6px; right: 6px; top: 27px; font-size: 18px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+#dock .d .no { position: absolute; left: 9px; top: 6px; font-size: 14px; font-weight: 600; color: var(--soluk); }
+#dockt { position: absolute; left: 56px; bottom: 154px; font-size: 18px; font-weight: 600; color: var(--soluk); }
+#hint { position: absolute; left: 56px; bottom: 20px; font-size: 16px; color: var(--soluk); }
+#hint b { color: var(--yazi); font-weight: 600; }
+#dock { bottom: 62px !important; }
+#dock .d .no { color: #6B7588; }
+#resume { display: none; margin-top: 18px; padding: 14px 20px 16px; max-width: 620px; border-radius: 12px; background: rgba(20,26,38,.86); border-left: 5px solid var(--mavi); }
+#resume b { display: block; font-size: 24px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#resume span { display: block; margin-top: 3px; font-size: 18px; color: var(--soluk); }
+#resume span b { display: inline; font-size: 18px; color: var(--yazi); }
+#resume i { display: block; height: 4px; margin-top: 10px; border-radius: 2px; background: rgba(255,255,255,.16); }
+#resume i em { display: block; height: 4px; border-radius: 2px; background: var(--mavi); }
+
+/* ---- Bilgi karti (kanal / video degisince) ---- */
+#osd { position: absolute; left: 48px; bottom: 44px; max-width: 900px; background: var(--yuzey); border-radius: 14px; overflow: hidden;
+  opacity: 0; transform: translateY(16px); transition: opacity .25s ease, transform .25s ease; }
+#osd.on { opacity: 1; transform: translateY(0); }
+#osd .in { display: flex; align-items: center; padding: 18px 26px 18px 24px; }
+#osd .lg { position: relative; width: 104px; height: 64px; margin-right: 20px; border-radius: 9px; background: rgba(40,48,63,.95); overflow: hidden; display: none; }
+#osd .lg.z { background: #F3F6FB; }
+#osd .lg img { position: absolute; left: 12px; top: 8px; width: 80px; height: 48px; object-fit: contain; }
+#osd .num { font-family: 'Bricolage Grotesque', 'Onest', sans-serif; font-size: 50px; font-weight: 800; line-height: 1; margin-right: 22px; color: #fff; padding-left: 16px; border-left: 4px solid #FF5B3A; letter-spacing: -1px; }
+#osd .meta { flex: 1; min-width: 0; }
+#osd .name { font-size: 29px; font-weight: 600; line-height: 1.2; max-height: 70px; overflow: hidden; }
+#osd .sub { margin-top: 6px; font-size: 18px; color: var(--soluk); white-space: nowrap; }
+#osd .sub span { margin-right: 16px; }
+#osd .live { color: var(--canli); font-weight: 600; }
+#osd .live:before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--canli); margin-right: 7px; vertical-align: 2px; }
+#osd .time { font-size: 25px; font-weight: 500; margin-left: 34px; color: var(--soluk); }
+#osdbar { height: 4px; background: rgba(255,255,255,.14); display: none; }
+#osdbar i { display: block; height: 4px; width: 0; background: var(--mavi); }
+
+#toast { position: absolute; left: 50%; top: 36px; transform: translateX(-50%); padding: 12px 24px; background: var(--yuzey); border-radius: 12px; font-size: 21px; max-width: 980px; text-align: center; display: none; }
+#err { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: #100E16; display: none; overflow: hidden; }
+#err .tk { position: absolute; right: -60px; top: 50%; width: 560px; height: 560px; margin-top: -280px; border-radius: 50%; border: 2px solid rgba(255,255,255,.10); overflow: hidden; }
+#err .tk .bant { position: absolute; left: 0; right: 0; top: 150px; height: 120px;
+  background: linear-gradient(90deg, #2B2735 0, #2B2735 16.6%, #3A3546 16.6%, #3A3546 33.3%, #4B4559 33.3%, #4B4559 50%, #5E576E 50%, #5E576E 66.6%, #736B85 66.6%, #736B85 83.3%, #8A819E 83.3%); opacity: .55; }
+#err .tk .izgara { position: absolute; left: 0; right: 0; top: 300px; height: 90px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.14) 0, rgba(255,255,255,.14) 3px, transparent 3px, transparent 12px); }
+#err .tk .ic { position: absolute; left: 130px; top: 130px; width: 300px; height: 300px; border-radius: 50%; border: 2px solid rgba(255,255,255,.07); }
+#err .tk .cizgi { position: absolute; left: 279px; top: 0; bottom: 0; width: 3px; background: #FF5B3A; }
+#err .et { position: absolute; left: 96px; top: 50%; width: 600px; margin-top: -120px; }
+#err .et .lgk { width: 132px; height: 80px; border-radius: 12px; background: #2A2636; position: relative; margin-bottom: 28px; display: none; }
+#err .et .lgk.z { background: #F4F2F8; }
+#err .et .lgk img { position: absolute; left: 16px; top: 10px; width: 100px; height: 60px; object-fit: contain; }
+#err .et b { display: block; font-family: 'Bricolage Grotesque', 'Onest', sans-serif; font-size: 48px; font-weight: 800; line-height: 1.05; letter-spacing: -1px; }
+#err .et span { display: block; margin-top: 14px; font-size: 22px; line-height: 1.45; color: var(--soluk); }
+#err .et em { display: block; margin-top: 30px; font-style: normal; font-size: 18px; color: var(--soluk); }
+#err .et em b { display: inline; font-family: 'Onest', sans-serif; font-size: 18px; font-weight: 600; color: var(--yazi); letter-spacing: 0; }
+#spin { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+  border: 4px solid rgba(255,255,255,.2); border-top-color: #fff; display: none; animation: sp .9s linear infinite; }
+@keyframes sp { to { transform: rotate(360deg); } }
+
+/* ---- Numara girisi (ustte, isikli cizgiler) ---- */
+#entry { position: absolute; right: 48px; top: 40px; padding: 16px 24px 14px; background: var(--yuzey); border-radius: 14px; display: none; text-align: right; }
+#entrySlots { white-space: nowrap; }
+#entry .slot { display: inline-block; width: 60px; height: 66px; margin-left: 12px; text-align: center; vertical-align: top; font-size: 64px; font-weight: 600; line-height: 66px; text-shadow: 0 0 14px rgba(110,160,255,.7); }
+#entry .slot:first-child { margin-left: 0; }
+#entry .slot i { display: block; height: 5px; margin-top: 31px; border-radius: 3px; background: #F4F8FF; box-shadow: 0 0 12px 2px rgba(96,140,255,.85); }
+#entryName { margin-top: 8px; max-width: 400px; font-size: 19px; color: var(--soluk); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#conn { position: absolute; left: 48px; top: 36px; padding: 10px 20px 10px 18px; border-radius: 24px; background: rgba(16,14,22,.92); font-size: 18px; display: none; }
+#conn:before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #FF5B3A; margin-right: 10px; vertical-align: 1px; }
+/* ---- radyo ekrani ---- */
+#radyo { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: none; overflow: hidden; background: #1D1A26; }
+#radyo { background: #14111B; }
+#radyo .rk { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: .22; }
+#radyo .rn { position: absolute; left: 0; right: 0; top: 50%; margin-top: -150px; text-align: center; }
+#radyo .rplaka { width: 168px; height: 168px; margin: 0 auto; border-radius: 40px; line-height: 168px; font-family: 'Bricolage Grotesque', 'Onest', sans-serif; font-size: 64px; font-weight: 800; color: #fff; letter-spacing: -1px; }
+#radyo .rad { font-family: 'Bricolage Grotesque', 'Onest', sans-serif; font-size: 60px; font-weight: 800; line-height: 1.05; letter-spacing: -1.5px; margin: 34px 120px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#radyo .rno { display: inline-block; margin-top: 14px; font-size: 21px; color: rgba(255,255,255,.72); }
+#radyo .rno b { color: #fff; font-weight: 600; margin-right: 12px; }
+#radyo .rno i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #FF5B3A; margin-right: 9px; vertical-align: 2px; }
+#radyo .rdurum { display: none; }
+#radyo .eq { position: absolute; left: 50%; top: 50%; margin: 196px 0 0 -46px; height: 30px; width: 92px; }
+#radyo .eq i { position: absolute; bottom: 0; width: 8px; border-radius: 3px; background: rgba(255,255,255,.55); height: 30%; -webkit-animation: eq 1.2s ease-in-out infinite; animation: eq 1.2s ease-in-out infinite; }
+@-webkit-keyframes eq { 0% { height: 20%; } 50% { height: 100%; } 100% { height: 20%; } }
+@keyframes eq { 0% { height: 20%; } 50% { height: 100%; } 100% { height: 20%; } }
+#radyo .rip { position: absolute; left: 0; right: 0; bottom: 48px; text-align: center; font-size: 17px; color: rgba(255,255,255,.55); }
+#radyo .rip b { color: #fff; font-weight: 600; }
+/* ---- cocuk kilidi ---- */
+#kilitb { position: absolute; right: 56px; top: 104px; padding: 9px 18px; border-radius: 22px; background: rgba(245,180,60,.16); color: #F5B43C; font-size: 17px; font-weight: 600; display: none; }
+#kpin { position: absolute; left: 50%; top: 50%; width: 560px; margin: -150px 0 0 -280px; padding: 34px 40px; border-radius: 20px; background: rgba(20,17,28,.97); text-align: center; display: none; }
+#kpin b { display: block; font-family: 'Bricolage Grotesque', 'Onest', sans-serif; font-size: 34px; font-weight: 800; }
+#kpin span { display: block; margin-top: 8px; font-size: 19px; color: var(--soluk); }
+#kpin .ks { margin-top: 26px; height: 34px; }
+#kpin .ks i { display: inline-block; width: 26px; height: 26px; margin: 0 10px; border-radius: 50%; border: 3px solid rgba(255,255,255,.35); }
+#kpin .ks i.d { background: #fff; border-color: #fff; }
+#kpin em { display: block; margin-top: 16px; min-height: 24px; font-style: normal; font-size: 18px; color: #FF7A5C; }
+
+/* ---- Kanal listesi ---- */
+#guide { position: absolute; left: 0; top: 0; bottom: 0; width: 460px; background: #100E16; transform: translateX(-470px); transition: transform .2s ease; }
+#guide.on { transform: translateX(0); }
+body.gon #hero, body.gon #dock, body.gon #dockt, body.gon #hint { visibility: hidden; }
+#gName { position: absolute; left: 40px; top: 34px; font-size: 26px; font-weight: 600; }
+#gCount { position: absolute; right: 28px; top: 41px; font-size: 17px; color: var(--soluk); }
+#guide .rows { position: absolute; left: 20px; right: 20px; top: 88px; bottom: 74px; overflow: hidden; }
+#guide .r { display: flex; align-items: center; height: 54px; padding: 0 16px; border-radius: 9px; }
+#guide .r .lg { position: relative; width: 62px; height: 38px; margin-right: 14px; border-radius: 6px; background: rgba(40,48,63,.95); overflow: hidden; }
+#guide .r .lg.z { background: #F3F6FB; }
+#guide .r .lg img { position: absolute; left: 7px; top: 5px; width: 48px; height: 28px; object-fit: contain; }
+#guide .r.off .name, #guide .r.off .lg { opacity: .45; }
+#guide .r .yok { margin-left: 10px; font-size: 14px; color: #FF8A93; white-space: nowrap; }
+#guide .r .num { width: 48px; font-size: 18px; color: var(--soluk); }
+#guide .r .name { flex: 1; font-size: 22px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#guide .r .now { width: 9px; height: 9px; border-radius: 50%; background: var(--canli); margin-left: 10px; }
+#guide .r.sel { background: #F5F3F9; color: #13111A; }
+#guide .r.sel .num { color: #13111A; font-weight: 700; }
+#guide .r.sel .yok { color: #C8321A; }
+#guide .r .lg.rd { background: #3A3448; }
+#guide .r .lg .rt { position: absolute; left: 0; right: 0; top: 9px; text-align: center; font-size: 13px; font-weight: 700; color: #fff; }
+#guide .foot { position: absolute; left: 40px; bottom: 26px; font-size: 17px; color: var(--soluk); }
+#guide .foot b { color: var(--yazi); font-weight: 600; margin-right: 6px; }
+#guide .foot span { margin-right: 20px; }
+</style>
+</head>
+<body>
+<div id="idle">
+  <video id="bg" muted autoplay playsinline></video>
+  <div id="veil"></div>
+  <div id="now"><div id="pil"><span id="pily"></span><i id="pilk"><b id="pild"></b></i></div><div id="clock"></div><div id="date"></div></div>
+  <div id="hero"><div id="bgname"></div><div id="bgnote"></div><div id="resume"></div></div>
+  <div id="dockt">Son izlediklerin</div>
+  <div id="dock"></div>
+  <div id="hint">Kanal listesi <b>OK</b> &#160; De&#287;i&#351;tir <b>P+ P&#8722;</b> &#160; Do&#287;rudan a&#231; <b>numaras&#305;</b> &#160; &#214;nceki kanal <b>0</b></div>
+</div>
+<video id="video" autoplay></video>
+<iframe id="frame" allowfullscreen allow="autoplay; fullscreen"></iframe>
+<div id="osd"><div class="in">
+  <div class="lg" id="osdlg"></div>
+  <div class="num" id="osdnum"></div>
+  <div class="meta"><div class="name" id="osdname"></div><div class="sub" id="osdsub"></div></div>
+  <div class="time" id="osdtime"></div>
+</div><div id="osdbar"><i id="osdfill"></i></div></div>
+<div id="spin"></div>
+<div id="entry"><div id="entrySlots"></div><div id="entryName"></div></div>
+<div id="toast"></div>
+<div id="ask"><b>H&#226;l&#226; izliyor musun?</b><span>Devam etmek i&#231;in <b>OK</b>'e bas. Basmazsan 1,5 dakika sonra yay&#305;n kapan&#305;r, kotan bo&#351;a gitmez.</span></div>
+<div id="pilu"><b id="piluy"></b><span>&#350;arja tak, biterse yay&#305;n durur</span></div>
+<div id="radyo"><div class="rk" id="rk"></div><div class="eq"><i style="left:0"></i><i style="left:21px;-webkit-animation-delay:-.4s;animation-delay:-.4s"></i><i style="left:42px;-webkit-animation-delay:-.8s;animation-delay:-.8s"></i><i style="left:63px;-webkit-animation-delay:-.2s;animation-delay:-.2s"></i><i style="left:84px;-webkit-animation-delay:-.6s;animation-delay:-.6s"></i></div>
+  <div class="rn"><div class="rplaka" id="rplaka"></div><div class="rad" id="rad"></div><div class="rno" id="rno"></div><div class="rdurum" id="rdurum"></div></div>
+  <div class="rip">Kanal listesi <b>OK</b> &#160; Kanal de&#287;i&#351;tir <b>P+ P&#8722;</b> &#160; &#214;nceki kanal <b>0</b></div></div>
+<div id="err"><div class="tk"><div class="bant"></div><div class="izgara"></div><div class="ic"></div><div class="cizgi"></div></div>
+  <div class="et"><div class="lgk" id="errlg"></div><b id="errt">Yay&#305;n &#351;u an gelmiyor</b><span id="errtxt"></span><em>Kanal listesi <b>OK</b> &#160; Ba&#351;ka kanal <b>P+ P&#8722;</b> &#160; &#214;nceki kanal <b>0</b></em></div></div>
+<div id="kilitb">&#199;ocuk kilidi a&#231;&#305;k</div>
+<div id="kpin"><b>&#199;ocuk kilidini a&#231;</b><span>Yeti&#351;kin PIN&#8217;ini rakam tu&#351;lar&#305;yla yaz</span><div class="ks" id="ks"><i></i><i></i><i></i><i></i></div><em id="kpm"></em></div>
+<div id="conn">Telefona ba&#287;lan&#305;lam&#305;yor, tekrar deneniyor</div>
+<div id="guide">
+  <div id="gName"></div><div id="gCount"></div>
+  <div class="rows" id="gRows"></div>
+  <div class="foot"><span><b>P&#8722;</b>a&#351;a&#287;&#305;</span><span><b>P+</b>yukar&#305;</span><span><b>OK</b>izle</span></div>
+</div>
+
+<script src="/channels.js"></script>
+<script src="/radios.js"></script>
+<script src="/order.js"></script>
+<script type="text/javascript">
+var last = -1;
+var mode = 'idle';      // idle | video | youtube | frame
+var current = null;
+var lastError = '';
+var V = document.getElementById('video');
+var F = document.getElementById('frame');
+var IDLE = document.getElementById('idle');
+var SPIN = document.getElementById('spin');
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+function xhr(method, url, body, cb, timeout) {
+  var x = new XMLHttpRequest();
+  var done = false;
+  x.open(method, url, true);
+  try { x.setRequestHeader('X-TVK', '1'); x.setRequestHeader('X-TV', '1'); } catch (e) {}
+  x.timeout = timeout || 10000;
+  x.onreadystatechange = function () {
+    if (x.readyState !== 4 || done) return;
+    done = true;
+    if (x.status >= 200 && x.status < 300) {
+      var r = null;
+      try { r = JSON.parse(x.responseText); } catch (e) {}
+      cb(null, r);
+    } else { cb(x.status || 'net', null); }
+  };
+  x.ontimeout = function () { if (!done) { done = true; cb('timeout', null); } };
+  if (body) { x.setRequestHeader('Content-Type', 'application/json'); x.send(JSON.stringify(body)); }
+  else { x.send(); }
+}
+
+/* ---------- ekran yardimcilari ---------- */
+var toastTimer = null;
+function toast(msg, ms) {
+  var t = $('toast');
+  t.innerHTML = msg;
+  t.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.style.display = 'none'; }, ms || 2500);
+}
+function showError(msg) {
+  lastError = msg || '';
+  $('errtxt').innerHTML = msg;
+  if (msg) {
+    $('errt').innerHTML = current && current.radyo ? 'Radyo &#351;u an &#231;alm&#305;yor' : current && (current.ytv || current.kind === 'youtube') ? 'Video a&#231;&#305;lam&#305;yor' : 'Yay&#305;n &#351;u an gelmiyor';
+    var c = current && current.ch && current.ch <= CHL.length ? CHL[current.ch - 1] : null, lg = $('errlg');
+    if (c && c.l) { lg.className = 'lgk' + (c.z ? ' z' : ''); lg.innerHTML = '<img src="/logo?u=' + encodeURIComponent(c.l) + '" alt="">'; lg.style.display = 'block'; }
+    else lg.style.display = 'none';
+  }
+  $('err').style.display = msg ? 'block' : 'none';
+  if (msg) SPIN.style.display = 'none';
+}
+function pad(n) { return n < 10 ? '0' + n : '' + n; }
+var GUN = ['Pazar', 'Pazartesi', 'Sal\u0131', '\u00c7ar\u015famba', 'Per\u015fembe', 'Cuma', 'Cumartesi'];
+var AY = ['Ocak', '\u015eubat', 'Mart', 'Nisan', 'May\u0131s', 'Haziran', 'Temmuz', 'A\u011fustos', 'Eyl\u00fcl', 'Ekim', 'Kas\u0131m', 'Aral\u0131k'];
+function hhmm() { var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function tick() {
+  var d = new Date();
+  $('clock').innerHTML = hhmm();
+  $('date').innerHTML = d.getDate() + ' ' + AY[d.getMonth()] + '<br>' + GUN[d.getDay()];
+  $('osdtime').innerHTML = hhmm();
+}
+setInterval(tick, 1000); tick();
+
+/* ---------- kanal bandi ---------- */
+var osdTimer = null;
+function hms(s) { s = Math.floor(s); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + pad(m) : m) + ':' + pad(s % 60); }
+function osdStatus() {
+  if (!current) return '';
+  var parts = [];
+  if (mode === 'video' && !V.paused && V.readyState >= 2 && !(isFinite(V.duration) && V.duration > 0)) parts.push('<span class="live">Canl&#305;</span>');
+  else if (SPIN.style.display === 'block') parts.push('<span>Y&#252;kleniyor</span>');
+  if (current.group) parts.push('<span>' + esc(current.group) + '</span>');
+  var vod = mode === 'video' && isFinite(V.duration) && V.duration > 0;
+  if (vod) parts.push('<span>' + hms(V.currentTime) + ' / ' + hms(V.duration) + '</span>');
+  $('osdbar').style.display = vod ? 'block' : 'none';
+  if (vod) $('osdfill').style.width = (V.currentTime / V.duration * 100) + '%';
+  if (queue) parts.push('<span>Liste ' + (queue.i + 1) + ' / ' + queue.items.length + '</span>');
+  if (mode === 'video' && V.videoHeight) parts.push('<span>' + V.videoHeight + 'p</span>');
+  if (mode === 'youtube') parts.push('<span>YouTube</span>');
+  return parts.join('');
+}
+function showOsd(ms) {
+  if (!current) return;
+  osdLogo(current.ch);
+  $('osdnum').innerHTML = current.ch ? current.ch : '';
+  $('osdnum').style.display = current.ch ? 'block' : 'none';
+  $('osdname').innerHTML = esc(current.title || 'Video');
+  $('osdsub').innerHTML = osdStatus();
+  $('osd').className = 'on';
+  clearTimeout(osdTimer);
+  osdTimer = setTimeout(function () { $('osd').className = ''; }, ms || 5000);
+}
+setInterval(function () { if ($('osd').className === 'on') $('osdsub').innerHTML = osdStatus(); }, 1000);
+
+/* ---------- URL cozumleme ---------- */
+function param(url, name) {
+  var m = new RegExp('[?&]' + name + '=([^&#]*)').exec(url);
+  if (!m) return null;
+  try { return decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e) { return m[1]; }
+}
+function isMedia(u) { return /\.(m3u8|mp4|m4v|webm|mov|mp3|aac|m4a|ogg|ts)(\?|#|$)/i.test(u); }
+function youtubeId(u) {
+  var m = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/.exec(u);
+  return m ? m[1] : null;
+}
+// Bu TV'nin video cozucusu en fazla 1080p: TRT'nin 1440p yayinini 1080p'ye cevir
+function fitTv(u) { return u.replace(/(medya\.trt\.com\.tr\/.*master)_1440\.m3u8/i, '$1_1080.m3u8'); }
+function resolve(url, as) {
+  if (as === 'radyo') return { kind: 'video', src: url, raw: url, radyo: true };
+  var r = resolve2(url, as);
+  if (r.kind === 'video') { r.raw = fitTv(r.src); r.src = capSrc(r.raw); }
+  return r;
+}
+// Veri siniri: kanalin ana listesi sunucudan tek kaliteyle gelir. Sunucunun kendi adresleri siniri zaten uygular.
+var AYAR = window.AYAR || { kalite: 'yuksek', arka: false };
+function capSrc(u) {
+  if (AYAR.kalite === 'yuksek' || !/^https?:.*\.m3u8/i.test(u) || u.indexOf(location.protocol + '//' + location.host + '/') === 0) return u;
+  return location.protocol + '//' + location.host + '/cap/live.m3u8?u=' + encodeURIComponent(u);
+}
+// Listedeki kanallar hizli yoldan: yayini telefon hazirlar (YouTube canli yayinlari haric)
+function fastSrc(real) {
+  if (!CHNUM[real] || real.indexOf('ytlive:') === 0) return null;
+  return location.protocol + '//' + location.host + '/akis/canli.m3u8?u=' + encodeURIComponent(real);
+}
+function applyAyar(a) {
+  var changed = a.kalite !== AYAR.kalite;
+  AYAR = a;
+  if (mode === 'idle') { bgStart(); return; }
+  if (!changed || mode !== 'video' || !current || !V.getAttribute('src') || !/\.m3u8/i.test(current.src)) return;
+  if (!queue) current.src = (current.fast = fastSrc(realUrlOf(current.url))) || capSrc(current.raw || current.src);
+  if (isFinite(V.duration) && V.currentTime > 10) current.start = V.currentTime;   // film: ayni yerden
+  vRetry = 0; clearTimeout(vRetryTimer);
+  SPIN.style.display = 'block';
+  V.src = current.src; try { V.play(); } catch (e) {}
+  toast({ yuksek: 'G&#246;r&#252;nt&#252;: en y&#252;ksek', dengeli: 'G&#246;r&#252;nt&#252;: dengeli', tasarruf: 'G&#246;r&#252;nt&#252;: en az veri' }[a.kalite], 3500);
+}
+function resolve2(url, as) {
+  url = (url || '').replace(/^\s+|\s+$/g, '');
+  // Kanalin resmi YouTube canli yayini: bilgisayar o anki yayini bulur
+  if (url.indexOf('ytlive:') === 0) return { kind: 'video', src: location.protocol + '//' + location.host + '/ytlive/live.m3u8?c=' + encodeURIComponent(url.slice(7)) };
+  if (url && !/^[a-z]+:\/\//i.test(url)) url = 'http://' + url;
+  var gd = /drive\.google\.com\/.*(?:\/file\/d\/|[?&]id=)([A-Za-z0-9_-]{10,})/.exec(url);
+  if (gd) return { kind: 'video', src: 'https://drive.usercontent.google.com/download?id=' + gd[1] + '&export=download&confirm=t' };
+  if (as === 'video') return { kind: 'video', src: url };
+  if (as === 'page') return { kind: 'frame', src: url };
+  // Oynatici sitelerine sarilmis yayinlari ac: ...?src=https://...m3u8
+  var inner = param(url, 'src') || param(url, 'url') || param(url, 'file') || param(url, 'stream');
+  if (inner && /^https?:\/\//i.test(inner) && isMedia(inner)) return { kind: 'video', src: inner };
+  var yt = youtubeId(url);
+  var isYt = /(^|\.)(youtube\.com|youtu\.be)\//i.test(url.replace(/^[a-z]+:\/\//i, ''));
+  var list = isYt ? param(url, 'list') : null;
+  if (yt || list) {
+    // Playlist / Mix: listeyi bilgisayar cikarir, TV sirayla kendi oynaticisinda calar
+    if (list) return { kind: 'ytqueue', ytv: yt, ytlist: list, src: '' };
+    // Tek video: bilgisayarin cozdugu yayin TV'nin kendi oynaticisinda; olmazsa gomulu oynatici
+    var opts = 'autoplay=1&enablejsapi=1&rel=0&playsinline=1&cc_load_policy=0&iv_load_policy=3&hl=tr';
+    return { kind: 'video', ytv: yt, src: location.protocol + '//' + location.host + '/yt/live.m3u8?v=' + yt,
+             ytEmbed: 'https://www.youtube.com/embed/' + yt + '?' + opts };
+  }
+  if (isMedia(url)) return { kind: 'video', src: url };
+  return { kind: 'frame', src: url };
+}
+
+/* ---------- oynatma ---------- */
+function radioShow(cmd) {
+  if (!cmd) { $('radyo').style.display = 'none'; return; }
+  var renk = cmd.renk || '#3A3448', ad = String(cmd.title || 'Radyo'), ps = ad.split(' '), kis;
+  if (ps.length > 1 && /^trt$/i.test(ps[0])) ps = ps.slice(1);
+  if (ps.length === 2 && /^radyo$/i.test(ps[0]) && /^\d+$/.test(ps[1])) kis = 'R' + ps[1];
+  else kis = (ps[0].charAt(0) + (ps[1] ? (/^\d+$/.test(ps[1]) ? ps[1] : ps[1].charAt(0)) : ps[0].charAt(1))).toUpperCase();
+  $('rk').style.background = 'radial-gradient(ellipse 900px 600px at 50% 42%, ' + renk + ' 0%, rgba(20,17,27,0) 70%)';
+  $('rplaka').style.background = renk; $('rplaka').innerHTML = esc(kis);
+  $('rno').innerHTML = '<i></i><b>' + (parseInt(cmd.ch, 10) || '') + '</b>Canl&#305; radyo';
+  $('rad').innerHTML = esc(cmd.title || 'Radyo');
+  $('rdurum').innerHTML = 'Canl&#305; radyo';
+  $('radyo').style.display = 'block';
+}
+function clearAll() {
+  $('radyo').style.display = 'none';
+  try { V.pause(); } catch (e) {}
+  V.removeAttribute('src'); try { V.load(); } catch (e) {}
+  V.style.display = 'none';
+  F.src = 'about:blank';
+  F.style.display = 'none';
+  SPIN.style.display = 'none';
+  showError('');
+}
+/* ---------- bekleme ekrani: arkada sessiz TRT 1, son izlenen kanal ---------- */
+var BG = $('bg');
+var BG_DEFAULT = { src: 'https://tv-trt1.medya.trt.com.tr/master_720.m3u8', title: 'TRT 1' };
+var bgTry = 0, bgTimer = null, bgNow = BG_DEFAULT;
+// Arkada en son izlenen TV kanali (yoksa TRT 1). TV'nin hafizasinda tutulur, sayfa yenilense de hatirlar.
+function lastChannel() {
+  try { var v = JSON.parse(localStorage.getItem('tvSonKanal') || 'null'); if (v && v.src) return v; } catch (e) {}
+  return null;
+}
+function rememberChannel(c) {
+  try { localStorage.setItem('tvSonKanal', JSON.stringify(c)); } catch (e) {}
+}
+function dockRender() {
+  var h = '', pick = [], seen = {}, r = recentList(), i;
+  for (i = 0; i < r.length && pick.length < 8; i++) if (CHNUM[r[i]] && !seen[r[i]]) { pick.push(CHL[CHNUM[r[i]] - 1]); seen[r[i]] = 1; }
+  $('dockt').innerHTML = pick.length ? 'Son izlediklerin' : 'Kanallar';
+  for (i = 0; i < CHL.length && pick.length < 8; i++) if (!seen[CHL[i].u]) pick.push(CHL[i]);
+  for (i = 0; i < pick.length; i++) {
+    var c = pick[i];
+    h += '<div class="d' + (c.l && c.z ? ' z' : '') + '"><span class="no">' + c.n + '</span>' + (c.l ? '<img src="/logo?u=' + encodeURIComponent(c.l) + '" alt="" data-t="' + (c.n - 1) + '">' : '<span class="tx">' + esc(c.t) + '</span>') + '</div>';
+  }
+  $('dock').innerHTML = h;
+  var im = $('dock').getElementsByTagName('img');
+  for (var j = 0; j < im.length; j++) im[j].onerror = function () {   // logo acilmazsa adi yaz
+    var s = document.createElement('span'); s.className = 'tx'; this.parentNode.className = 'd'; s.appendChild(document.createTextNode(CHL[+this.getAttribute('data-t')].t)); this.parentNode.replaceChild(s, this);
+  };
+}
+function bgStart() {
+  clearTimeout(bgTimer);
+  bgNow = lastChannel() || BG_DEFAULT;
+  $('bgname').innerHTML = esc(bgNow.title);
+  dockRender();
+  showResume();
+  IDLE.className = AYAR.arka ? '' : 'sade';
+  $('kilitb').style.display = KILIT ? 'block' : 'none';
+  if (KILIT) $('kilitb').innerHTML = '&#199;ocuk kilidi a&#231;&#305;k (' + esc(KILIT.ad) + '). A&#231;mak i&#231;in 0';
+  if (!AYAR.arka) {   // kota: kimse izlemezken yayin indirme
+    $('bgnote').innerHTML = lastChannel() ? 'Son izlenen kanal' : '';
+    if (!lastChannel()) $('bgname').innerHTML = 'TV Kontrolc&#252;';
+    if (BG.getAttribute('src')) bgStop();
+    return;
+  }
+  $('bgnote').innerHTML = 'Haz&#305;rlan&#305;yor';
+  BG.muted = true;
+  var bs = capSrc(bgNow.src);
+  if (BG.getAttribute('src') !== bs) BG.src = bs;
+  try { BG.play(); } catch (e) {}
+}
+// TV ayni anda iki goruntuyu cozemeyebilir: kanal acilinca arkadakini tamamen kapat
+function bgStop() {
+  clearTimeout(bgTimer);
+  try { BG.pause(); } catch (e) {}
+  BG.removeAttribute('src'); try { BG.load(); } catch (e) {}
+}
+BG.addEventListener('playing', function () { bgTry = 0; $('bgnote').innerHTML = 'Arkada sessiz oynuyor'; }, false);
+BG.addEventListener('error', function () {
+  if (mode !== 'idle' || !BG.getAttribute('src')) return;
+  // Son kanal acilmiyorsa TRT 1'e don
+  if (bgTry === 2 && bgNow !== BG_DEFAULT) { try { localStorage.removeItem('tvSonKanal'); } catch (e) {} }
+  if (bgTry++ < 5) bgTimer = setTimeout(function () { if (mode === 'idle') { BG.removeAttribute('src'); bgStart(); } }, 4000 * bgTry);
+}, false);
+
+// Kanal numaralari: panelle ayni sira (channels.js)
+// Kanal sirasi panelden degistirilebilir (window.ORDER = kanal adresleri sirasi; olmayanlar sona)
+var CHNUM = {}, CHL = [], RAD = [], GL = [];
+// Radyolar 101'den baslar; 100'den fazla kanal varsa bir sonraki yuzlukten
+var RB = (window.CHANNELS || []).length < 100 ? 101 : (Math.floor((window.CHANNELS || []).length / 100) + 1) * 100 + 1;
+var KILIT = window.KILIT || null;
+function buildChannels(order) {
+  var S = window.CHANNELS || [], all = [], byU = {}, i;
+  for (i = 0; i < S.length; i++) { var c = { t: S[i][0], u: S[i][1], l: S[i][2], z: S[i][3], g: '' }; all.push(c); byU[c.u] = c; }
+  var used = {}, list = [];
+  order = order || [];
+  for (i = 0; i < order.length; i++) if (byU[order[i]] && !used[order[i]]) { list.push(byU[order[i]]); used[order[i]] = 1; }
+  for (i = 0; i < all.length; i++) if (!used[all[i].u]) list.push(all[i]);
+  CHL = []; CHNUM = {};
+  if (KILIT) {   // cocuk kilidi: sadece izin verilen kanallar
+    var izin = {}, kl = [];
+    for (i = 0; i < KILIT.kanallar.length; i++) izin[KILIT.kanallar[i]] = 1;
+    for (i = 0; i < list.length; i++) if (izin[list[i].u]) kl.push(list[i]);
+    list = kl;
+  }
+  for (i = 0; i < list.length; i++) {
+    CHL.push({ n: i + 1, t: list[i].t, u: list[i].u, l: list[i].l, z: list[i].z, g: '' });
+    CHNUM[list[i].u] = i + 1;
+  }
+}
+buildChannels(window.ORDER);
+(function () {
+  var R = window.RADIOS || [];
+  for (var i = 0; i < R.length; i++) RAD.push({ n: RB + i, t: R[i][0], u: R[i][1], r: R[i][2], radyo: 1 });
+  GL = CHL.concat(RAD);
+})();
+function tuneRadio(n) {
+  var r = RAD[n - RB];
+  if (!r) return;
+  if (current && current.ch && current.ch !== n) prevCh = current.ch;
+  current = current || {}; current.ch = n;
+  xhr('POST', '/api/cmd', { type: 'load', url: r.u, title: r.t, as: 'radyo', renk: r.r, ch: n }, function () {});
+}
+
+/* ---------- kumandadan kanal degistirme (P+ / P- / rakamlar) ---------- */
+// Kanal komutu bilgisayar uzerinden gider: son kanal kaydedilir, yavas kanallar onbellekten acilir.
+function tuneTo(n) {
+  if (!CHL.length) return;
+  n = ((n - 1 + CHL.length) % CHL.length) + 1;
+  var c = CHL[n - 1];
+  if (current && current.ch === c.n && playingFine(c.u)) { stayOnChannel(); return; }
+  // Hemen geri bildirim: yeni kanalin bandi, yayin gelmeden once
+  current = current || {};
+  if (current.ch && current.ch !== c.n) prevCh = current.ch;
+  current.ch = c.n; current.title = c.t; current.group = c.g;
+  osdLogo(c.n);
+  $('osdnum').innerHTML = c.n; $('osdnum').style.display = 'block';
+  $('osdname').innerHTML = esc(c.t); $('osdsub').innerHTML = '<span>' + esc(c.g) + '</span>';
+  $('osd').className = 'on';
+  clearTimeout(osdTimer);
+  osdTimer = setTimeout(function () { $('osd').className = ''; }, 5000);
+  xhr('POST', '/api/cmd', { type: 'load', url: c.u, title: c.t, ch: c.n, group: c.g }, function () {});
+}
+var BOZUK = {};
+(function () { var b = window.BOZUK || []; for (var i = 0; i < b.length; i++) BOZUK[b[i]] = 1; })();
+function osdLogo(n) {
+  var c = n ? CHL[n - 1] : null, el = $('osdlg');
+  if (!c || !c.l) { el.style.display = 'none'; el.innerHTML = ''; return; }
+  el.className = 'lg' + (c.z ? ' z' : '');
+  var src = '/logo?u=' + encodeURIComponent(c.l);
+  if (el.getAttribute('data-src') !== src) { el.setAttribute('data-src', src); el.innerHTML = '<img src="' + src + '" alt="">'; }
+  el.style.display = 'block';
+}
+// Son izlenen kanallar (bekleme ekraninda) ve onceki kanal (0 / Geri tusu)
+function recentList() { try { var v = JSON.parse(localStorage.getItem('tvSonlar') || '[]'); return v.length ? v : []; } catch (e) { return []; } }
+function addRecent(u) {
+  var l = recentList(), out = [u];
+  for (var i = 0; i < l.length && out.length < 8; i++) if (l[i] !== u) out.push(l[i]);
+  try { localStorage.setItem('tvSonlar', JSON.stringify(out)); } catch (e) {}
+}
+var prevCh = 0, resumeFilm = null;
+var pinOn = false, pinVal = '', pinTimer = null;
+function pinOpen() {
+  pinOn = true; pinVal = ''; pinDraw(); $('kpm').innerHTML = '';
+  $('kpin').style.display = 'block';
+  clearTimeout(pinTimer); pinTimer = setTimeout(pinClose, 20000);
+}
+function pinClose() { pinOn = false; pinVal = ''; $('kpin').style.display = 'none'; }
+function pinDraw() { var s = ''; for (var i = 0; i < 4; i++) s += '<i' + (i < pinVal.length ? ' class="d"' : '') + '></i>'; $('ks').innerHTML = s; }
+function pinDigit(dg) {
+  clearTimeout(pinTimer); pinTimer = setTimeout(pinClose, 20000);
+  if (pinVal.length >= 4) return;
+  pinVal += dg; pinDraw();
+  if (pinVal.length < 4) return;
+  xhr('POST', '/api/kilit/ac', { pin: pinVal }, function (err) {
+    if (!err) { $('kpm').innerHTML = ''; pinClose(); toast('&#199;ocuk kilidi kapand&#305;', 3000); return; }
+    pinVal = ''; pinDraw();
+    $('kpm').innerHTML = err === 403 ? 'PIN yanl&#305;&#351; ya da &#231;ok fazla deneme oldu' : 'Telefona ula&#351;&#305;lamad&#305;';
+  });
+}
+function goBack() {
+  if (KILIT && mode === 'idle') { pinOpen(); return true; }
+  if (mode === 'idle' && resumeFilm) { xhr('POST', '/api/library/play', { id: resumeFilm.id }, function () {}); return true; }
+  if (prevCh && prevCh <= CHL.length) { tuneTo(prevCh); return true; }
+  return false;
+}
+function showResume() {
+  xhr('GET', '/api/library', null, function (err, res) {
+    resumeFilm = null;
+    var items = (res && res.items) || [], best = null;
+    for (var i = 0; i < items.length; i++) {
+      var f = items[i];
+      if (f.pos > 60 && (!f.duration || f.pos < f.duration - 180) && (!best || (f.seen || 0) > (best.seen || 0))) best = f;
+    }
+    if (mode !== 'idle' || !best) { $('resume').style.display = 'none'; return; }
+    resumeFilm = best;
+    var pct = best.duration ? Math.round(best.pos / best.duration * 100) : 0;
+    $('resume').innerHTML = '<b>' + esc(best.title) + '</b><span>Yar&#305;m kalan film &#183; Devam etmek i&#231;in <b>0</b>&#8217;a bas</span>' +
+      (pct ? '<i><em style="width:' + pct + '%"></em></i>' : '');
+    $('resume').style.display = 'block';
+  }, 15000);
+}
+function prep(c) { if (c) xhr('POST', '/api/hazirla', { url: c.u }, function () {}); }   // acilmadan once telefon hazirlasin
+var zapTimer = null, zapTo = 0;
+function zap(d) {
+  entryClose();
+  if (!CHL.length) return;
+  // Hizli arka arkaya basinca her kanali tek tek acma: 0.6 sn durunca son secileni ac
+  var base = zapTo || (current && current.ch <= CHL.length ? current.ch : 0) || 0;
+  zapTo = base ? ((base - 1 + d + CHL.length) % CHL.length) + 1 : (d > 0 ? 1 : CHL.length);
+  var c = CHL[zapTo - 1];
+  osdLogo(c.n);
+  $('osdnum').innerHTML = c.n; $('osdnum').style.display = 'block';
+  $('osdname').innerHTML = esc(c.t); $('osdsub').innerHTML = '<span>' + esc(c.g) + '</span>';
+  $('osd').className = 'on';
+  clearTimeout(osdTimer);
+  clearTimeout(zapTimer);
+  zapTimer = setTimeout(function () { var n = zapTo; zapTo = 0; tuneTo(n); }, 450);
+}
+/* Numara girisi: eski TV'lerdeki gibi ustte isikli cizgiler, basilan rakam cizginin yerine gecer */
+var digits = '', digitTimer = null;
+function entryRender() {
+  var h = '';
+  for (var i = 0; i < 3; i++) h += '<span class="slot' + (i < digits.length ? ' full' : '') + '">' + (i < digits.length ? digits.charAt(i) : '<i></i>') + '</span>';
+  $('entrySlots').innerHTML = h;
+  var n = parseInt(digits, 10), c = CHL[n - 1], r = RAD[n - RB];
+  $('entryName').innerHTML = c ? esc(c.t) : r ? 'Radyo: ' + esc(r.t) : 'Bu numarada kanal yok';
+  $('entry').style.display = 'block';
+}
+function entryClose() { clearTimeout(digitTimer); digits = ''; $('entry').style.display = 'none'; }
+function entryCommit() {
+  var m = parseInt(digits, 10);
+  if (m >= 1 && m <= CHL.length) { entryClose(); tuneTo(m); return; }
+  if (RAD[m - RB]) { entryClose(); tuneRadio(m); return; }
+  clearTimeout(digitTimer);
+  digits = '';  // gecersiz numara: yazi biraz daha kalsin, yeni basilan rakam bastan baslasin
+  digitTimer = setTimeout(entryClose, 2000);
+}
+function typeDigit(dg) {
+  if (guideOn) guideClose();
+  clearTimeout(zapTimer); zapTo = 0;
+  clearTimeout(osdTimer); $('osd').className = '';   // alttaki bant numara girerken gorunmesin
+  if (digits.length >= 3) digits = '';
+  digits += dg;
+  entryRender();
+  prep(CHL[parseInt(digits, 10) - 1]);
+  clearTimeout(digitTimer);
+  // Sonraki rakam icin 3.5 sn bekle; uc rakam tamamsa 1.5 sn gosterip gec
+  digitTimer = setTimeout(entryCommit, digits.length >= 3 ? 1500 : 3500);
+}
+
+/* Zaten acik ve sorunsuz oynayan kanal yeniden yuklenmez. Hata varsa, yeniden deneme suruyorsa
+   ya da goruntu 10 sn'dir ilerlemiyorsa yuklenir. */
+var aliveAt = 0, aliveTime = -1;
+setInterval(function () {
+  if (mode === 'video' && (V.paused || V.currentTime !== aliveTime)) { aliveTime = V.currentTime; aliveAt = new Date().getTime(); }
+}, 1000);
+function realUrlOf(u) { return param(u || '', 'u') || u || ''; }
+function playingFine(url) {
+  return mode === 'video' && !!current && !queue && realUrlOf(current.url) === realUrlOf(url) &&
+    !lastError && vRetry === 0 && !V.error && !V.ended && !!V.getAttribute('src') && new Date().getTime() - aliveAt < 10000;
+}
+function stayOnChannel() {
+  if (V.paused) { try { V.play(); } catch (e) {} }
+  showOsd(5000);
+}
+
+// YouTube videosunun gercek basligi (canli yayin dahil)
+function fetchYtTitle(v) {
+  var mine = current;
+  xhr('GET', '/api/yttitle?v=' + v, null, function (err, res) {
+    if (err || !res || !res.title || current !== mine || !current || current.ytv !== v) return;
+    current.title = res.title;
+    showOsd(6000);
+  }, 20000);
+}
+var keyLog = [];  // teshis: hangi tus hangi kodla geliyor (panelde gorunur)
+
+var lastSeen = null;  // bekleme ekraninda "son izlenen"
+function goIdle() {
+  if (current && current.title) lastSeen = { ch: current.ch, title: current.title };
+  if (current && current.ch) prevCh = current.ch;
+  clearAll(); mode = 'idle'; current = null; queue = null;
+  bgStart();
+  $('osd').className = '';
+  IDLE.style.display = 'block';
+}
+
+function load(cmd) {
+  if (CHNUM[realUrlOf(cmd.url)] && playingFine(cmd.url)) {  // zaten acik: kesmeden sadece bilgiyi goster
+    current.ch = CHNUM[realUrlOf(cmd.url)];
+    current.title = cmd.title || current.title; current.group = cmd.group || current.group;
+    stayOnChannel();
+    return;
+  }
+  aliveAt = new Date().getTime(); aliveTime = -1;
+  var r = resolve(cmd.url, cmd.as);
+  bgStop();
+  clearAll();
+  radioShow(r.radyo ? cmd : null);
+  vRetry = 0; clearTimeout(vRetryTimer);
+  IDLE.style.display = 'none';
+  // Kanal numarasi her zaman guncel listeden (yavas kanallarda adres bilgisayar uzerinden: asil adres u= icinde)
+  var realUrl = param(cmd.url || '', 'u') || cmd.url;
+  var chNo = CHNUM[realUrl] || CHNUM[cmd.url] || parseInt(cmd.ch, 10) || 0;
+  if (current && current.ch && current.ch !== chNo) prevCh = current.ch;
+  current = { url: cmd.url, src: r.src, kind: r.kind, raw: r.raw, title: cmd.title || '', ch: chNo, group: cmd.group || '',
+              ytv: r.ytv, ytlist: r.ytlist, radyo: !!r.radyo, ytEmbed: r.ytEmbed, resumed: !!cmd._resumed, lib: cmd.lib || null, start: cmd.start || 0 };
+  if (current.ytEmbed && current.start > 10) current.ytEmbed += '&start=' + Math.floor(current.start);
+  queue = null;
+  current.fast = r.kind === 'video' ? fastSrc(realUrl) : null;
+  if (current.fast) current.src = r.src = current.fast;
+  if (r.kind === 'ytqueue') {
+    mode = 'video';
+    V.style.display = 'block';
+    SPIN.style.display = 'block';
+    if (!current.title) current.title = 'YouTube listesi';
+    showOsd(4000);
+    var mine = current;
+    xhr('GET', '/api/ytlist?list=' + encodeURIComponent(r.ytlist) + (r.ytv ? '&v=' + r.ytv : ''), null, function (err, res) {
+      if (current !== mine) return;  // bu arada baska sey acildi
+      if (err || !res || !res.items || !res.items.length) {
+        if (r.ytv) { queue = { items: [{ id: r.ytv, title: '' }], i: 0 }; playQueue(0); }
+        else showError('YouTube listesi al&#305;namad&#305;. Ba&#287;lant&#305;y&#305; kontrol edip tekrar g&#246;nder.');
+        return;
+      }
+      var start = 0;
+      for (var k = 0; k < res.items.length; k++) { if (res.items[k].id === r.ytv) { start = k; break; } }
+      queue = { items: res.items, i: start };
+      playQueue(start);
+    }, 60000);
+    return;
+  }
+  if (r.kind === 'video') {
+    mode = 'video';
+    V.style.display = 'block';
+    SPIN.style.display = 'block';
+    V.src = r.src;
+    try { V.play(); } catch (e) {}
+  } else if (r.kind === 'youtube') {
+    mode = 'youtube';
+    F.style.display = 'block';
+    F.src = r.src;
+  } else {
+    mode = 'frame';
+    F.style.display = 'block';
+    F.src = r.src;
+    toast('Sayfa bo&#351; kal&#305;rsa site TV&#8217;de g&#246;sterilmeye izin vermiyor', 6000);
+  }
+  if (!current.title) {
+    current.title = r.ytv ? 'YouTube' : (r.kind === 'frame' ? 'Sayfa' : 'Video');
+    if (r.ytv) fetchYtTitle(r.ytv);
+  }
+  showOsd(5000);
+}
+
+/* ---------- YouTube sirasi (playlist / Mix) ---------- */
+var queue = null;
+function playQueue(i) {
+  if (!queue || !current) return;
+  if (i < 0 || i >= queue.items.length) { toast('Liste bitti', 3000); return; }
+  queue.i = i;
+  var it = queue.items[i];
+  current.src = location.protocol + '//' + location.host + '/yt/live.m3u8?v=' + it.id;
+  current.ytv = it.id;
+  current.ytEmbed = null;          // listede gomulu yedege gecme: acilmazsa sonrakine gec
+  current.title = it.title || 'YouTube';
+  if (!it.title) fetchYtTitle(it.id);
+  vRetry = 0; clearTimeout(vRetryTimer);
+  showError('');
+  SPIN.style.display = 'block';
+  V.src = current.src;
+  try { V.play(); } catch (e) {}
+  showOsd(5000);
+  // Siradaki sarkiyi bilgisayara simdiden cozdur: gecis hizli olsun
+  var nx = queue.items[i + 1];
+  if (nx) setTimeout(function () { xhr('GET', '/yt/live.m3u8?v=' + nx.id, null, function () {}, 60000); }, 8000);
+}
+V.addEventListener('ended', function () {
+  if (queue) playQueue(queue.i + 1);
+  else if (mode === 'video' && isFinite(V.duration)) xhr('POST', '/api/cmd', { type: 'stop' }, function () {});  // film bitti: bekleme ekrani
+}, false);
+// Film kaldigi yerden: sure belli olunca o noktaya git
+V.addEventListener('loadedmetadata', function () {
+  if (mode !== 'video' || !current || !(current.start > 10)) return;
+  if (isFinite(V.duration) && current.start < V.duration - 30) { try { V.currentTime = current.start; } catch (e) {} toast(hms(current.start) + ' noktas&#305;ndan devam', 3500); }
+  current.start = 0;
+}, false);
+V.addEventListener('timeupdate', function () { if (current && isFinite(V.duration) && V.currentTime > 10) current.lastPos = V.currentTime; }, false);
+
+// Yayin kaynaklari aralikli tekleyebiliyor: hata verince 5 kez kendisi yeniden denesin
+var vRetry = 0, vRetryTimer = null;
+V.addEventListener('playing', function () {
+  SPIN.style.display = 'none'; showError(''); vRetry = 0;
+  // Numarali bir TV kanali oynamaya basladiysa bekleme ekraninin arkasi icin hatirla
+  if (current && current.ch && current.kind === 'video' && !queue && !current.ytv && !(isFinite(V.duration) && V.duration > 0))
+    { rememberChannel({ src: current.raw || current.src, title: current.title, ch: current.ch }); addRecent(realUrlOf(current.url)); }
+}, false);
+V.addEventListener('waiting', function () { SPIN.style.display = 'block'; }, false);
+V.addEventListener('error', function () {
+  if (mode !== 'video' || !current || !V.getAttribute('src')) return;
+  var c = V.error ? V.error.code : 0;
+  // Onceki videoyu temizlerken gelen sahte hatayi yok say: sadece su anki kaynagin hatasi sayilir
+  if (c === 1 || !V.currentSrc || V.currentSrc !== current.src) return;
+  // YouTube: bir kerelik aksama olabilir, once 3 kez yeniden dene. Gomulu oynatici muziklerin cogunda engelli, en son care.
+  if (current.ytEmbed && vRetry >= 3) {
+    var emb = current.ytEmbed;
+    current.ytEmbed = null;
+    try { V.pause(); } catch (e) {}
+    V.removeAttribute('src'); V.style.display = 'none'; SPIN.style.display = 'none';
+    mode = 'youtube'; current.kind = 'youtube'; current.src = emb;
+    F.style.display = 'block'; F.src = emb;
+    return;
+  }
+  if (queue && vRetry >= 2) {  // listede acilmayan videoyu atla
+    toast('Bu video a&#231;&#305;lamad&#305;, s&#305;radakine ge&#231;iliyor', 3000);
+    playQueue(queue.i + 1);
+    return;
+  }
+  if (vRetry < 5) {
+    vRetry++;
+    SPIN.style.display = 'block';
+    clearTimeout(vRetryTimer);
+    if (vRetry === 2 && current.fast) { current.fast = null; current.src = capSrc(current.raw); }   // hizli yol olmuyorsa eskisi
+    else if (vRetry === 4 && current.raw) current.src = current.raw;   // o da olmuyorsa kanalin asil adresi
+    var src = current.src;
+    if (current.lastPos) current.start = current.lastPos;
+    vRetryTimer = setTimeout(function () {
+      if (mode !== 'video' || !current || current.src !== src) return;
+      V.src = src; try { V.play(); } catch (e) {}
+    }, current.ch ? 400 + (vRetry - 1) * 1200 : 2000 + vRetry * 1500);
+    return;
+  }
+  showError('Bu kanal &#351;u an yay&#305;n vermiyor. Biraz sonra tekrar dene ya da ba&#351;ka bir kanal se&#231;.');
+}, false);
+
+/* ---------- gomulu YouTube oynaticisi (yedek) ---------- */
+function yt(func, args) {
+  try { F.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), '*'); } catch (e) {}
+}
+var ytVol = 100, ytMuted = false, ytPaused = false;
+function ytNoCaptions() {
+  try { F.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'tv' }), '*'); } catch (e) {}
+  yt('unloadModule', ['captions']);
+  yt('unloadModule', ['cc']);
+  yt('setOption', ['captions', 'track', {}]);
+}
+// Oynatici cevap verene kadar (TV yavas) 1.5 sn'de bir el sikis dene; sonra 10 kez daha altyaziyi kapat
+var ytHello = null, ytGotMsg = false;
+F.addEventListener('load', function () {
+  if (mode !== 'youtube') return;
+  ytGotMsg = false;
+  clearInterval(ytHello);
+  var after = 0, total = 0;
+  ytHello = setInterval(function () {
+    if (mode !== 'youtube' || ++total > 120) { clearInterval(ytHello); return; }
+    if (ytGotMsg && ++after > 10) { clearInterval(ytHello); return; }
+    ytNoCaptions();
+  }, 1500);
+}, false);
+var ytTime = 0, ytDur = 0, ytTimeAt = 0, ytState = -1, ytCapsOffAt = 0, ytErr = null;
+window.addEventListener('message', function (e) {
+  if (mode !== 'youtube' || typeof e.data !== 'string' || e.data.charAt(0) !== '{') return;
+  var m; try { m = JSON.parse(e.data); } catch (err) { return; }
+  ytGotMsg = true;
+  if (m.event === 'onError') {
+    ytErr = m.info;
+    if (m.info === 150 || m.info === 101 || m.info === 153 || m.info === 152)
+      showError('Bu YouTube videosu a&#231;&#305;lam&#305;yor: sahibi ba&#351;ka yerlerde oynat&#305;lmas&#305;n&#305; kapatm&#305;&#351;. Ba&#351;ka bir video se&#231;.');
+  }
+  var info = m.info || {};
+  if (typeof info.currentTime === 'number') { ytTime = info.currentTime; ytTimeAt = new Date().getTime(); }
+  if (typeof info.duration === 'number' && info.duration > 0) ytDur = info.duration;
+  if (typeof info.playerState === 'number') {
+    ytState = info.playerState;
+    ytPaused = ytState === 2;
+    if (ytState === 1 && new Date().getTime() - ytCapsOffAt > 3000) { ytCapsOffAt = new Date().getTime(); ytNoCaptions(); }
+  }
+  if (typeof info.volume === 'number') ytVol = info.volume;
+  if (typeof info.muted === 'boolean') ytMuted = info.muted;
+}, false);
+function ytNow() { return ytTime + (ytState === 1 && ytTimeAt ? (new Date().getTime() - ytTimeAt) / 1000 : 0); }
+
+/* ---------- komutlar (bilgisayardaki panelden) ---------- */
+function fmtDelta(d) { return (d > 0 ? '+' : '&#8722;') + Math.abs(d) + ' sn'; }
+// Paneldeki kumanda: TV'nin kendi kumandasiyla ayni davranir, ustune ok tuslari da var
+function remoteKey(k) {
+  activity();
+  if (askOn) { askClose(); return; }
+  if (pinOn && /^[0-9]$/.test(k)) { pinDigit(k); return; }
+  if (/^[0-9]$/.test(k)) {
+    if (k === '0' && !digits) { if (!goBack()) toast('&#214;nceki kanal yok', 2500); return; }
+    typeDigit(k); return;
+  }
+  if (k === 'yukari') { if (guideOn) guideMove(-1); else if (isFilm()) guideOpen(); else zap(1); }
+  else if (k === 'asagi') { if (guideOn) guideMove(1); else if (isFilm()) guideOpen(); else zap(-1); }
+  else if (k === 'ok') { if (guideOn) guidePlay(); else okPress(); }
+  else if (k === 'liste') { if (guideOn) guideClose(); else guideOpen(); }
+  else if (k === 'sol' || k === 'sag') { if (!guideOn) control({ type: 'seek', delta: k === 'sol' ? -10 : 10 }); }
+  else if (k === 'geri') { if (guideOn) guideClose(); else if (pinOn) pinClose(); else if (!goBack()) toast('&#214;nceki kanal yok', 2500); }
+  else if (k === 'ev') { guideClose(); xhr('POST', '/api/cmd', { type: 'stop' }, function () {}); }
+}
+function control(cmd) {
+  var t = cmd.type;
+  if (t !== 'order' && t !== 'ayar') { if (askOn) askClose(); else activity(); }   // panelden komut da 'izliyor' sayilir
+  if (t === 'load') return load(cmd);
+  if (t === 'tus') return remoteKey(cmd.k);
+  if (t === 'kuyruk') { if (queue && cmd.i >= 0) playQueue(parseInt(cmd.i, 10)); return; }
+  if (t === 'stop') { goIdle(); return; }
+  if (t === 'reload') { location.reload(); return; }
+  if (t === 'info') { showOsd(6000); return; }
+  if (t === 'ayar') { applyAyar(cmd.ayar); return; }
+  if (t === 'bilgi') { toast(esc(cmd.metin || ''), 9000); return; }
+  if (t === 'order') {
+    // Panelden yeni siralama geldi: yayini kesmeden listeyi ve numaralari guncelle
+    buildChannels(cmd.order);
+    if (current && current.url) {
+      var ru = param(current.url, 'u') || current.url;
+      if (CHNUM[ru]) current.ch = CHNUM[ru];
+    }
+    if (guideOn) guideRender();
+    if (mode === 'idle') dockRender();
+    return;
+  }
+  if (mode === 'video') {
+    if (t === 'toggle') { var wasPaused = V.paused; if (wasPaused) V.play(); else V.pause(); toast(wasPaused ? 'Oynat&#305;l&#305;yor' : 'Duraklat&#305;ld&#305;'); }
+    else if (t === 'play') { V.play(); toast('Oynat&#305;l&#305;yor'); }
+    else if (t === 'pause') { V.pause(); toast('Duraklat&#305;ld&#305;'); }
+    else if (t === 'seek') { try { V.currentTime = Math.max(0, V.currentTime + (cmd.delta || 0)); } catch (e) {} toast(fmtDelta(cmd.delta)); }
+    else if (t === 'seekto') { try { V.currentTime = Math.max(0, cmd.time || 0); } catch (e) {} }
+    else if (t === 'volume') { V.muted = false; V.volume = Math.max(0, Math.min(1, V.volume + (cmd.delta || 0))); toast('Ses ' + Math.round(V.volume * 100)); }
+    else if (t === 'mute') { V.muted = !V.muted; toast(V.muted ? 'Ses kapal&#305;' : 'Ses a&#231;&#305;k'); }
+    else if (t === 'next') { if (queue) playQueue(queue.i + 1); }
+    else if (t === 'prev') { if (queue) playQueue(Math.max(0, queue.i - 1)); }
+  } else if (mode === 'youtube') {
+    if (t === 'toggle') { ytPaused = !ytPaused; yt(ytPaused ? 'pauseVideo' : 'playVideo'); toast(ytPaused ? 'Duraklat&#305;ld&#305;' : 'Oynat&#305;l&#305;yor'); }
+    else if (t === 'play') { ytPaused = false; yt('playVideo'); }
+    else if (t === 'pause') { ytPaused = true; yt('pauseVideo'); }
+    else if (t === 'volume') { ytVol = Math.max(0, Math.min(100, ytVol + Math.round((cmd.delta || 0) * 100))); yt('unMute'); yt('setVolume', [ytVol]); toast('Ses ' + ytVol); }
+    else if (t === 'mute') { ytMuted = !ytMuted; yt(ytMuted ? 'mute' : 'unMute'); toast(ytMuted ? 'Ses kapal&#305;' : 'Ses a&#231;&#305;k'); }
+    else if (t === 'next') { yt('nextVideo'); }
+    else if (t === 'prev') { yt('previousVideo'); }
+    else if (t === 'seek' || t === 'seekto') {
+      var to = t === 'seekto' ? (cmd.time || 0) : Math.max(0, ytNow() + (cmd.delta || 0));
+      if (ytDur) to = Math.min(to, ytDur - 1);
+      yt('seekTo', [to, true]);
+      ytTime = to; ytTimeAt = new Date().getTime();
+      if (t === 'seek') toast(fmtDelta(cmd.delta));
+    }
+  }
+}
+
+/* ---------- telefonun pili ---------- */
+// %15, %10 ve %5'te birer kez uyar; sarja takilinca sifirla
+var pilUyarilan = 101, pilTimer = null;
+function showPil(p) {
+  $('pil').style.display = p ? 'flex' : 'none';
+  if (!p) return;
+  $('pil').className = p.sarjda ? 'dolar' : p.yuzde <= 15 ? 'az' : '';
+  $('pily').innerHTML = (p.sarjda ? 'Telefon &#351;arjda, ' : 'Telefon ') + '%' + p.yuzde;
+  $('pild').style.width = Math.max(2, Math.round(32 * p.yuzde / 100)) + 'px';
+  if (p.sarjda || p.yuzde > 15) { pilUyarilan = 101; clearTimeout(pilTimer); $('pilu').style.display = 'none'; return; }
+  var esik = p.yuzde <= 5 ? 5 : p.yuzde <= 10 ? 10 : 15;
+  if (esik >= pilUyarilan) return;
+  pilUyarilan = esik;
+  $('piluy').innerHTML = 'Telefonun pili %' + p.yuzde;
+  $('pilu').style.display = 'block';
+  clearTimeout(pilTimer);
+  pilTimer = setTimeout(function () { $('pilu').style.display = 'none'; }, 20000);
+}
+
+/* ---------- sunucu ile iletisim ---------- */
+function pollLoop() {
+  xhr('GET', '/api/poll?since=' + last, null, function (err, res) {
+    if (err || !res) {
+      $('conn').style.display = 'block';
+      setTimeout(pollLoop, 2000);
+      return;
+    }
+    $('conn').style.display = 'none';
+    var first = last < 0;
+    last = res.last;
+    showPil(res.pil);
+    if (window.SURUM && res.surum && res.surum !== window.SURUM) { location.reload(); return; }   // guncelleme geldi
+    for (var i = 0; i < res.cmds.length; i++) {
+      if (first) res.cmds[i]._resumed = true;
+      try { control(res.cmds[i]); } catch (e) { showError('Komut i&#351;lenemedi: ' + esc(e.message)); }
+    }
+    if (first && !res.cmds.length) goIdle();
+    setTimeout(pollLoop, 30);
+  }, 30000);
+}
+
+function report() {
+  var s = { mode: mode, lib: current ? current.lib : null, url: current ? current.url : null, src: current ? current.src : null,
+            title: current ? current.title : null, ch: current ? current.ch : 0, group: current ? current.group : '',
+            error: lastError.replace(/<[^>]+>/g, '').replace(/&#(\d+);/g, function (a, n) { return String.fromCharCode(n); }),
+            screen: (window.innerWidth || 0) + 'x' + (window.innerHeight || 0), keys: keyLog.join(' '),
+            focus: (document.hasFocus ? document.hasFocus() : '?') + ' ' + (document.activeElement ? document.activeElement.tagName : '-'),
+            keyset: keysetInfo, mouse: mouseInfo.move + ' hareket, ' + mouseInfo.click + ' tik, ' + mouseInfo.x + ',' + mouseInfo.y };
+  if (mode === 'video') {
+    s.paused = V.paused; s.time = V.currentTime || 0;
+    s.duration = isFinite(V.duration) ? V.duration : -1;
+    s.volume = Math.round(V.volume * 100); s.muted = V.muted;
+    s.res = V.videoWidth ? V.videoWidth + 'x' + V.videoHeight : '';
+    s.buffering = SPIN.style.display === 'block';
+    if (queue) s.queue = (queue.i + 1) + '/' + queue.items.length;
+  } else if (mode === 'youtube') {
+    s.paused = ytPaused; s.volume = ytVol; s.muted = ytMuted;
+    s.time = ytNow(); s.duration = ytDur || -1;
+  }
+  xhr('POST', '/api/state', s, function () {});
+}
+setInterval(report, 2000);
+
+/* ---------- Kanal listesi ----------
+   Bu TV'nin tarayicisi ok tuslarini sayfaya vermiyor (fare imlecini oynatiyor), o yuzden imlec
+   tamamen yok sayilir. OK (tarayicida tiklama olarak gelir) listeyi acar / secili kanali acar,
+   P+ / P- (PageUp / PageDown olarak gelir) listede yukari / asagi gider. Tek liste, kategori yok. */
+var guideOn = false, gSel = 0, gTimer = null, guideOpenedAt = 0;
+var ROW_H = 54, prepTimer = null;
+function guideKeepAlive() {
+  clearTimeout(gTimer);
+  gTimer = setTimeout(guideClose, 10000);  // 10 sn tusa basilmazsa kapan
+}
+function guideOpen() {
+  gSel = 0;
+  var nowN = current && current.ch;
+  if (nowN && nowN <= CHL.length) gSel = nowN - 1;  // izlenen kanalin uzerinde ac
+  else if (nowN >= RB && RAD[nowN - RB]) gSel = CHL.length + nowN - RB;
+  guideOn = true;
+  guideOpenedAt = new Date().getTime();
+  $('osd').className = '';
+  guideRender();
+  $('guide').className = 'on';
+  document.body.className = 'gon';
+  guideKeepAlive();
+}
+function guideClose() {
+  guideOn = false;
+  clearTimeout(gTimer);
+  $('guide').className = '';
+  document.body.className = '';
+}
+function guideRender() {
+  $('gName').innerHTML = 'Kanallar';
+  $('gCount').innerHTML = CHL.length + ' kanal, ' + RAD.length + ' radyo';
+  var nowN = current && current.ch, h = '';
+  for (var i = 0; i < GL.length; i++) {
+    var c = GL[i];
+    var off = BOZUK[c.u];
+    h += '<div class="r' + (i === gSel ? ' sel' : '') + (off ? ' off' : '') + '"><span class="num">' + c.n + '</span>' +
+         (c.radyo ? '<span class="lg rd" style="background:' + c.r + '"><span class="rt">FM</span></span>' :
+         '<span class="lg' + (c.l && c.z ? ' z' : '') + '">' + (c.l ? '<img src="/logo?u=' + encodeURIComponent(c.l) + '" alt="">' : '') + '</span>') +
+         '<span class="name">' + esc(c.t) + '</span>' + (off ? '<span class="yok">yay&#305;n yok</span>' : '') +
+         (c.n === nowN ? '<span class="now"></span>' : '') + '</div>';
+  }
+  $('gRows').innerHTML = h;
+  guideScrollTo(true);
+}
+// Secili satir listenin ortasinda kalsin
+function guideScrollTo() {
+  var box = $('gRows');
+  box.scrollTop = Math.max(0, gSel * ROW_H - Math.floor(box.clientHeight / 2) + ROW_H / 2);
+}
+function guideMove(d) {
+  var rows = $('gRows').children;
+  if (rows[gSel]) rows[gSel].className = rows[gSel].className.replace(' sel', '');
+  gSel = (gSel + d + GL.length) % GL.length;   // basa / sona gelince donsun
+  if (rows[gSel]) rows[gSel].className += ' sel';
+  guideScrollTo();
+  guideKeepAlive();
+  clearTimeout(prepTimer);
+  prepTimer = setTimeout(function () { if (guideOn) prep(CHL[gSel]); }, 600);   // uzerinde durulan kanali hazirla
+}
+function guidePlay() {
+  var c = GL[gSel];
+  guideClose();
+  if (c && c.radyo) tuneRadio(c.n);
+  else if (c) tuneTo(c.n);
+}
+
+// Kanal disindaki film / YouTube: OK duraklatir ya da oynatir, kanal listesi P+ P- ile acilir
+function isFilm() { return (mode === 'video' || mode === 'youtube') && !!current && !current.ch && !lastError; }
+var okAt = 0;
+function okPress() {
+  if (askOn) { askClose(); return; }
+  if (digits) { entryCommit(); return; }
+  if (!isFilm()) { guideOpen(); return; }
+  var t = new Date().getTime();
+  if (t - okAt < 500) return;   // ayni basis iki kez gelmesin
+  okAt = t;
+  control({ type: 'toggle' });
+  if (mode === 'video' ? V.paused : ytPaused) toast('Duraklat&#305;ld&#305;. Devam i&#231;in OK, kanallar i&#231;in P+ P&#8722;', 5000);
+}
+
+/* Hala izliyor musun: canli yayin ya da muzik listesi 4 saat kumandaya dokunulmadan acik kalirsa
+   sor, 90 sn cevap gelmezse kapat. TV acik unutulunca kota bosa gitmesin. */
+var actAt = new Date().getTime(), askOn = false, askTimer = null;
+function activity() { actAt = new Date().getTime(); }
+function askClose() { askOn = false; clearTimeout(askTimer); $('ask').style.display = 'none'; activity(); }
+setInterval(function () {
+  var endless = (mode === 'video' && (!isFinite(V.duration) || queue)) || mode === 'youtube';
+  if (askOn || !endless || (mode === 'youtube' ? ytPaused : V.paused) || new Date().getTime() - actAt < 4 * 3600 * 1000) return;
+  askOn = true;
+  $('ask').style.display = 'block';
+  askTimer = setTimeout(function () { askOn = false; $('ask').style.display = 'none'; xhr('POST', '/api/cmd', { type: 'stop' }, function () {}); }, 90000);
+}, 30000);
+document.addEventListener('keydown', function () { if (askOn) askClose(); else activity(); }, true);
+
+// OK tusu: imlec nerede olursa olsun. Liste kapaliysa ac, aciksa secili kanali ac.
+document.addEventListener('click', function (e) {
+  e.preventDefault();
+  if (digits) { entryCommit(); return; }  // numara girerken OK: beklemeden gec
+  activity();
+  if (!guideOn) { okPress(); return; }
+  if (new Date().getTime() - guideOpenedAt < 400) return;  // ayni basis iki kez gelmesin
+  guidePlay();
+}, true);
+
+/* ---------- TV kumandasi ---------- */
+var BACK_KEYS = { 8: 1, 27: 1, 461: 1, 10009: 1 };
+document.addEventListener('keydown', function (e) {
+  var k = e.keyCode;
+  keyLog.push(k + (e.key ? ':' + e.key : '')); if (keyLog.length > 12) keyLog.shift();
+  // Liste acikken: P- listede asagi, P+ yukari, OK izle, Geri kapat
+  if (guideOn) {
+    if (BACK_KEYS[k]) { guideClose(); e.preventDefault(); return; }
+    if (k === 428 || k === 34 || k === 40) { guideMove(1); e.preventDefault(); return; }
+    if (k === 427 || k === 33 || k === 38) { guideMove(-1); e.preventDefault(); return; }
+    if (k === 13) { guidePlay(); e.preventDefault(); return; }
+  }
+  // OK (klavyeden gelirse): kanal listesini ac
+  if (k === 13) { okPress(); e.preventDefault(); return; }
+  // P+ / P- : kanal degistir (bu TV'de PageUp / PageDown olarak geliyor)
+  if ((k === 427 || k === 33 || k === 428 || k === 34) && isFilm()) { guideOpen(); e.preventDefault(); return; }  // filmden yanlislikla cikma
+  if (k === 427 || k === 33) { zap(1); e.preventDefault(); return; }
+  if (k === 428 || k === 34) { zap(-1); e.preventDefault(); return; }
+  if (pinOn && ((k >= 48 && k <= 57) || (k >= 96 && k <= 105))) { pinDigit(String(k >= 96 ? k - 96 : k - 48)); e.preventDefault(); return; }
+  if ((k === 48 || k === 96) && !digits) { if (!goBack()) toast('&#214;nceki kanal yok', 2500); e.preventDefault(); return; }
+  if (k >= 48 && k <= 57) { typeDigit(String(k - 48)); e.preventDefault(); return; }
+  if (k >= 96 && k <= 105) { typeDigit(String(k - 96)); e.preventDefault(); return; }
+  if (k === 415 || k === 19 || k === 463) { control({ type: 'toggle' }); e.preventDefault(); }
+  else if (k === 412) { control({ type: 'seek', delta: -10 }); e.preventDefault(); }
+  else if (k === 417) { control({ type: 'seek', delta: 10 }); e.preventDefault(); }
+  else if (k === 457 || k === 406) { control({ type: 'info' }); e.preventDefault(); }
+}, false);
+
+// Fare/isaretci hareketlerini sayfa icinde yut (imlec modundaki tiklamalar bir sey bozmasin)
+document.addEventListener('mousedown', function (e) { e.preventDefault(); }, true);
+
+/* ---------- Kumanda tuslarini tarayicidan iste (HbbTV / OIPF) ----------
+   Bu TV'nin tarayicisi ok tuslarini kendi fare imleci icin kullaniyor. HbbTV destekli
+   tarayicilarda sayfa "keyset" ile ok / renk / oynatma tuslarini kendine isteyebilir. */
+var keysetInfo = '';
+function claimKeys() {
+  try {
+    var o = document.getElementById('oipfAppMan');
+    if (!o) {
+      o = document.createElement('object');
+      o.id = 'oipfAppMan';
+      o.type = 'application/oipfApplicationManager';
+      o.style.position = 'absolute'; o.style.left = '0'; o.style.top = '0'; o.style.width = '0'; o.style.height = '0';
+      document.body.appendChild(o);
+    }
+    var app = o.getOwnerApplication(document);
+    // RED 1, GREEN 2, YELLOW 4, BLUE 8, NAVIGATION 16, VCR 32, SCROLL 64, INFO 128, NUMERIC 256
+    app.privateData.keyset.setValue(1 | 2 | 4 | 8 | 16 | 32 | 64 | 128 | 256);
+    try { app.show(); } catch (e2) {}
+    keysetInfo = 'oipf: tamam';
+  } catch (e) {
+    keysetInfo = 'oipf: yok (' + (e && e.message ? e.message : e) + ')';
+  }
+  keysetInfo += ' | KeyEvent: ' + (typeof window.KeyEvent !== 'undefined' ? 'var' : 'yok');
+}
+claimKeys();
+
+// Odak: sayfa yenilenince tuslar tarayicinin cubuguna gidebiliyor. Sayfa odagi kendisi alsin.
+document.body.tabIndex = -1;
+function grabFocus() {
+  try { window.focus(); } catch (e) {}
+  try { if (document.activeElement !== document.body) document.body.focus(); } catch (e) {}
+}
+grabFocus();
+setInterval(function () { if (!document.hasFocus || !document.hasFocus()) grabFocus(); }, 2000);
+window.addEventListener('blur', function () { setTimeout(grabFocus, 300); }, false);
+
+// Teshis: imlec hareketi ve tiklamalar (ok tuslari sayfaya gelmezse imlecle calismak icin)
+var mouseInfo = { move: 0, click: 0, x: 0, y: 0 };
+document.addEventListener('mousemove', function (e) { mouseInfo.move++; mouseInfo.x = e.clientX; mouseInfo.y = e.clientY; }, true);
+document.addEventListener('click', function (e) { mouseInfo.click++; }, true);
+// Bazi TV tarayicilari tusu window'a ya da keyup'ta veriyor: onlari da kaydet
+window.addEventListener('keyup', function (e) { keyLog.push('up' + e.keyCode); if (keyLog.length > 16) keyLog.shift(); }, true);
+
+goIdle();
+pollLoop();
+report();
+</script>
+</body>
+</html>
