@@ -17,8 +17,8 @@
 </p>
 
 <p align="center">
-  <a href="docs/retrocast-film.mp4"><img src="docs/poster.jpg" width="440" alt="Play the 42-second film"></a><br>
-  <a href="docs/retrocast-film.mp4"><b>&#9654; Watch the 42-second film (with sound)</b></a>
+  <a href="https://beratcevik.github.io/retrocast/"><img src="docs/poster.jpg" width="440" alt="Play the 42-second film"></a><br>
+  <a href="https://beratcevik.github.io/retrocast/"><b>&#9654; Watch the 42-second film (with sound)</b></a>
 </p>
 
 ## Why
