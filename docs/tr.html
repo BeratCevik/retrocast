@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retrocast: film</title>
+<meta name="description" content="Eski bir akıllı TV ve eski bir Android telefon yeniden canlı TV, radyo, müzik ve film oluyor. 42 saniyelik bir film.">
+<meta property="og:title" content="Retrocast">
+<meta property="og:description" content="Eski bir TV, eski bir telefon, bir kış.">
+<meta property="og:image" content="poster-tr.jpg">
+<style>
+  :root { --bg: #13111A; --ink: #F3EEE6; --dim: #A79FB8; --acc: #FF5B3A; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body {
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 32px 20px; font: 16px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  .film { width: min(100%, 1100px); }
+  video {
+    display: block; width: 100%; aspect-ratio: 16 / 9; background: #000;
+    border-radius: 18px; border: 3px solid var(--ink);
+  }
+  .alt { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; align-items: baseline; margin-top: 18px; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: -.01em; }
+  p { margin: 0; color: var(--dim); }
+  a { color: var(--ink); text-decoration-color: var(--acc); text-underline-offset: 4px; text-decoration-thickness: 2px; }
+  .linkler { display: flex; gap: 22px; }
+  a:hover, a:focus-visible { color: var(--acc); }
+  a:focus-visible, video:focus-visible { outline: 3px solid var(--acc); outline-offset: 3px; }
+</style>
+</head>
+<body>
+  <main class="film">
+    <video controls playsinline preload="metadata" poster="poster-tr.jpg">
+      <source src="retrocast-film-tr.mp4" type="video/mp4">
+      <a href="retrocast-film-tr.mp4">Filmi indir (MP4, 8 MB)</a>
+    </video>
+    <div class="alt">
+      <div>
+        <h1>Retrocast</h1>
+        <p>Eski bir TV, eski bir telefon, bir kış. Sesi aç.</p>
+      </div>
+      <nav class="linkler">
+        <a href="./" hreflang="en" lang="en">English</a>
+        <a href="https://github.com/BeratCevik/retrocast">Kodu GitHub’da gör</a>
+      </nav>
+    </div>
+  </main>
+</body>
+</html>

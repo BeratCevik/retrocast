@@ -25,6 +25,7 @@
   h1 { margin: 0; font-size: 28px; letter-spacing: -.01em; }
   p { margin: 0; color: var(--dim); }
   a { color: var(--ink); text-decoration-color: var(--acc); text-underline-offset: 4px; text-decoration-thickness: 2px; }
+  .linkler { display: flex; gap: 22px; }
   a:hover, a:focus-visible { color: var(--acc); }
   a:focus-visible, video:focus-visible { outline: 3px solid var(--acc); outline-offset: 3px; }
 </style>
@@ -40,7 +41,10 @@
         <h1>Retrocast</h1>
         <p>An old TV, an old phone, one winter. Sound on.</p>
       </div>
-      <a href="https://github.com/BeratCevik/retrocast">See the code on GitHub</a>
+      <nav class="linkler">
+        <a href="tr.html" hreflang="tr" lang="tr">Türkçe</a>
+        <a href="https://github.com/BeratCevik/retrocast">See the code on GitHub</a>
+      </nav>
     </div>
   </main>
 </body>
