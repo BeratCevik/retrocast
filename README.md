@@ -1,3 +1,5 @@
+<p align="center"><b>English</b> | <a href="README.tr.md">Türkçe</a></p>
+
 <p align="center">
   <img src="docs/hero.gif" width="760" alt="A sleepy old TV, a phone climbing out of a drawer, a little Python, and the TV wakes up">
 </p>
